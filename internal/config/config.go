@@ -25,6 +25,10 @@ type Config struct {
 	// Docker is the optional local allowlist for docker mode (see
 	// docker.Policy). Written by the operator, never by Backify.
 	Docker *docker.Policy `json:"docker,omitempty"`
+	// AllowedHosts lists the hosts other than this machine that a service may
+	// point to (backify#166): names, IPv4, "*.suffix" or CIDR. Written by the
+	// operator, never by Backify. Empty: only this machine.
+	AllowedHosts []string `json:"allowedHosts,omitempty"`
 }
 
 // Path devolve o caminho do config (override por BACKIFY_BRIDGE_CONFIG).

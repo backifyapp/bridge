@@ -10,6 +10,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log"
 	"os"
 	"os/signal"
 	"syscall"
@@ -79,9 +80,10 @@ func cmdEnroll(args []string) {
 	}
 
 	cfg := &config.Config{APIURL: *url, AgentID: agentID, HMACSecret: secret}
-	// Re-enrolling keeps the operator's local Docker allowlist.
+	// Re-enrolling keeps the operator's local allowlists (Docker and hosts).
 	if old, err := config.Load(config.Path()); err == nil {
 		cfg.Docker = old.Docker
+		cfg.AllowedHosts = old.AllowedHosts
 	}
 	if err := config.Save(config.Path(), cfg); err != nil {
 		fmt.Fprintln(os.Stderr, "failed to save the config:", err)
@@ -104,7 +106,17 @@ func cmdRun(args []string) {
 	defer stop()
 
 	// Real tunnel over Chisel; BACKIFY_BRIDGE_STUB=1 uses the stub (dev without a server).
-	var t transport.Transport = transport.NewChisel(cfg.AgentID, cfg.HMACSecret)
+	// A broken host allowlist stops the agent: a typo must not expose more (or
+	// silently less) than the operator wrote.
+	allow, err := transport.AllowlistFromEnv(cfg.AllowedHosts)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid allowed hosts (%s or %s): %v\n", config.Path(), transport.AllowedHostsEnv, err)
+		os.Exit(1)
+	}
+	if !allow.Empty() {
+		log.Printf("[agent] services may point to other hosts allowed in %s / %s", config.Path(), transport.AllowedHostsEnv)
+	}
+	var t transport.Transport = transport.NewChisel(cfg.AgentID, cfg.HMACSecret, allow)
 	if os.Getenv("BACKIFY_BRIDGE_STUB") == "1" {
 		t = transport.Stub{}
 	}
