@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-04
+
+Needs a Backify API that sends the service `host` (backify#166). Older APIs
+never send it, so the agent behaves exactly like 0.6.0 with them.
+
+### Added
+- **Services on other hosts of the network** (backify#166). A service can point
+  to another machine the Bridge reaches, or to a Kubernetes Service, instead of
+  only `127.0.0.1`. The Bridge only forwards to hosts allowed in the new local
+  `allowedHosts` list (`bridge.json`) or `BACKIFY_BRIDGE_ALLOWED_HOSTS`: names,
+  IPv4s, `*.suffix` or CIDRs. Empty (the default) keeps the old behaviour: this
+  machine only. An invalid entry stops the agent; a service whose host is not
+  allowed is logged and not exposed. Re-enrolling keeps the list.
+
 ## [0.6.0] — 2026-11-02
 
 Same protocol as 0.5.x (protocol 3): no backend change needed. The dashboard

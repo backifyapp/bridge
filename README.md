@@ -102,7 +102,7 @@ Stops and removes the service, the binary, the credentials in
 2. **Heartbeat** — periodically reports that it's alive and receives **which
    services to expose** (the policy lives in Backify, not in the agent).
 3. **Tunnel** — keeps the outbound connection up and exposes only the authorized
-   ports.
+   ports — on this machine, or on another host you allowed locally (see below).
 
 Every API call (except enroll) is signed with **HMAC-SHA256** — the secret
 **never travels**, it only signs. The signature covers the method, path, query,
@@ -159,6 +159,26 @@ new server). To restrict further, add a local allowlist to
 Each list applies only when present (empty = nothing allowed); names or globs.
 Restored volumes are named `<volume>-restored-<timestamp>`, so use a glob. See
 [SECURITY.md](SECURITY.md).
+
+## Services on other hosts of your network
+
+Since 0.7.0 a service can point to another machine the Bridge reaches — a
+database on another server of the private network, or a Kubernetes Service
+(`postgres.app.svc.cluster.local`) — instead of only `localhost`. In the
+dashboard, type `host:port` for the service (e.g. `10.0.0.7:5432`).
+
+The Bridge only forwards to hosts **you** allow locally; Backify can not widen
+this list. Add them to `/etc/backify-bridge/bridge.json`:
+
+```json
+"allowedHosts": ["db.internal", "*.svc.cluster.local", "10.0.0.0/24"]
+```
+
+or, in a container, with `BACKIFY_BRIDGE_ALLOWED_HOSTS=*.svc.cluster.local,10.0.0.7`.
+Entries are exact names or IPv4s, `*.suffix` wildcards, or CIDRs (a CIDR only
+matches IP addresses, never a name: there is no DNS lookup). An invalid entry
+stops the agent. A service whose host is not allowed is not exposed, and the
+log says so. Restart the Bridge after editing the list.
 
 ## Transport
 

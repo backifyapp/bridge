@@ -1,5 +1,6 @@
 // Package transport keeps the reverse tunnels that expose the customer's local
-// services (localhost:5432, localhost:22…) to the Backify worker.
+// services (localhost:5432, localhost:22…, or another host of its network
+// that the local allowlist allows) to the Backify worker.
 //
 // The v1 implementation is Chisel (see chisel.go), embedded as a client. It sits
 // BEHIND this interface on purpose: swapping in FRP later is just a new
@@ -27,8 +28,12 @@ type Stub struct{}
 // Sync just logs the services that would be exposed.
 func (Stub) Sync(_ context.Context, cfg *api.AgentConfig) error {
 	for _, s := range cfg.Services {
-		log.Printf("[transport:stub] exporia %s localhost:%d (bind remoto :%d) via %s",
-			s.Type, s.LocalPort, s.RemotePort, cfg.Tunnel.Server)
+		host := s.Host
+		if host == "" {
+			host = "localhost"
+		}
+		log.Printf("[transport:stub] exporia %s %s:%d (bind remoto :%d) via %s",
+			s.Type, host, s.LocalPort, s.RemotePort, cfg.Tunnel.Server)
 	}
 	return nil
 }

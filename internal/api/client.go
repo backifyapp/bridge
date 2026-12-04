@@ -24,8 +24,11 @@ import (
 // (where the worker connects); it stays 0 while Backify hasn't provisioned the
 // tunnel yet (phase 2).
 type Service struct {
-	Type       string `json:"type"`
-	LocalPort  int    `json:"localPort"`
+	Type      string `json:"type"`
+	LocalPort int    `json:"localPort"`
+	// Host is where the service lives, seen from this machine (backify#166).
+	// Empty means this machine. Only used if the local allowlist allows it.
+	Host       string `json:"host,omitempty"`
 	RemotePort int    `json:"remotePort"`
 }
 

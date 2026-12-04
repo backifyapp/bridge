@@ -25,6 +25,7 @@ import (
 type ChiselTransport struct {
 	agentID  string
 	password string // sign.ChiselPassword(secret), never the secret itself
+	allow    *HostAllowlist
 
 	mu      sync.Mutex
 	client  *chclient.Client
@@ -32,9 +33,11 @@ type ChiselTransport struct {
 }
 
 // NewChisel creates the transport with the agent identity (for tunnel auth).
-// secret is the enroll secret; only the derived chisel password is kept.
-func NewChisel(agentID, secret string) *ChiselTransport {
-	return &ChiselTransport{agentID: agentID, password: sign.ChiselPassword(secret)}
+// secret is the enroll secret; only the derived chisel password is kept. allow
+// is the local list of other hosts the services may point to (nil: only this
+// machine).
+func NewChisel(agentID, secret string, allow *HostAllowlist) *ChiselTransport {
+	return &ChiselTransport{agentID: agentID, password: sign.ChiselPassword(secret), allow: allow}
 }
 
 // authString is what chisel sends as the tunnel credential.
@@ -42,21 +45,33 @@ func (t *ChiselTransport) authString() string { return t.agentID + ":" + t.passw
 
 // buildRemotes translates the authorized services into Chisel reverse remotes:
 //
-//	R:<bind on server>:<target on client>
+//	R:<bind on server>:<target host>:<target port>
 //
 // The bind (RemotePort) is assigned by the control plane; the worker connects to
-// it. Services without an assigned port are skipped.
-func buildRemotes(services []api.Service) []string {
-	remotes := make([]string, 0, len(services))
+// it. The target is the service host (backify#166) — 127.0.0.1 when the service
+// names none — and only if the local allowlist lets the Bridge reach it.
+// Services without an assigned port are skipped; services whose host is not
+// allowed are returned in refused, so the caller can say why.
+func buildRemotes(services []api.Service, allow *HostAllowlist) (remotes, refused []string) {
+	remotes = make([]string, 0, len(services))
 	for _, s := range services {
 		if s.RemotePort == 0 || s.LocalPort == 0 {
 			continue
 		}
+		host := "127.0.0.1"
+		// The Docker helper always listens on this machine (agent.go).
+		if s.Type != "DOCKER" && !IsLocalHost(s.Host) {
+			if !allow.Allows(s.Host) {
+				refused = append(refused, fmt.Sprintf("%s:%d", s.Host, s.LocalPort))
+				continue
+			}
+			host = strings.ToLower(strings.TrimSpace(s.Host))
+		}
 		// Bind on 0.0.0.0 on the chisel-server (not loopback) — otherwise the reverse
 		// port is unreachable outside the container (worker / published ports).
-		remotes = append(remotes, fmt.Sprintf("R:0.0.0.0:%d:127.0.0.1:%d", s.RemotePort, s.LocalPort))
+		remotes = append(remotes, fmt.Sprintf("R:0.0.0.0:%d:%s:%d", s.RemotePort, host, s.LocalPort))
 	}
-	return remotes
+	return remotes, refused
 }
 
 // normalizeServer converts the websocket spellings to the http ones the chisel
@@ -101,10 +116,14 @@ func (t *ChiselTransport) Sync(ctx context.Context, cfg *api.AgentConfig) error 
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	remotes := buildRemotes(cfg.Services)
-	key := cfg.Tunnel.Server + "|" + cfg.Tunnel.Fingerprint + "|" + strings.Join(remotes, ",")
+	remotes, refused := buildRemotes(cfg.Services, t.allow)
+	key := cfg.Tunnel.Server + "|" + cfg.Tunnel.Fingerprint + "|" + strings.Join(remotes, ",") + "|" + strings.Join(refused, ",")
 	if key == t.current && t.client != nil {
 		return nil // nada mudou
+	}
+	if len(refused) > 0 && key != t.current {
+		log.Printf("[tunnel] NOT exposing %s: host not in the local allowlist (allowedHosts in the config or %s)",
+			strings.Join(refused, ", "), AllowedHostsEnv)
 	}
 
 	// Chisel can't swap remotes live — restart the client with the new config.

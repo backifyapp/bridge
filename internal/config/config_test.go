@@ -3,13 +3,14 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
 func TestSaveLoadRoundtripAndPerms(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "sub", "bridge.json")
-	in := &Config{APIURL: "https://srv.backify.app", AgentID: "ag1", HMACSecret: "sek"}
+	in := &Config{APIURL: "https://srv.backify.app", AgentID: "ag1", HMACSecret: "sek", AllowedHosts: []string{"*.svc", "10.0.0.0/8"}}
 
 	if err := Save(p, in); err != nil {
 		t.Fatal(err)
@@ -27,7 +28,7 @@ func TestSaveLoadRoundtripAndPerms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if *out != *in {
+	if !reflect.DeepEqual(out, in) {
 		t.Fatalf("roundtrip diff: %+v vs %+v", out, in)
 	}
 	if !out.Enrolled() {
