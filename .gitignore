@@ -16,3 +16,6 @@ bridge.json
 .DS_Store
 .idea/
 .vscode/
+
+# sim mock control plane binary (go build ./... in sim/mock-cp)
+/sim/mock-cp/mock-cp
