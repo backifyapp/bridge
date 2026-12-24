@@ -137,6 +137,19 @@ docker run -d --name backify-bridge \
   ghcr.io/backifyapp/bridge
 ```
 
+The image runs as the unprivileged user `65534:65534` (nobody), not root. So:
+
+- A host directory mounted at `/etc/backify-bridge` must be owned by that user:
+  `sudo chown -R 65534:65534 /etc/backify-bridge`. This includes a config
+  written by an older (root) image. Without it the Bridge cannot read or write
+  its config. Escape hatch: `docker run --user 0:0 …` (runs as root; not
+  recommended).
+- `/var/run/docker.sock` is usually `root:docker 0660`, which this user cannot
+  open. Add the socket's group: `--group-add "$(stat -c %g /var/run/docker.sock)"`.
+- Kubernetes: `securityContext.fsGroup: 65534` on the pod is enough; the
+  kubelet makes the volume group-accessible, including files created by older
+  root images.
+
 > ⚠️ Access to the Docker socket is **root-equivalent** on the host. `docker
 > inspect` may expose secrets (env vars) — they end up in the encrypted snapshot.
 > Only enable it where you trust Backify. For a database running in a container,

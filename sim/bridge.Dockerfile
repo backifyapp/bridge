@@ -11,4 +11,6 @@ RUN apk add --no-cache ca-certificates
 COPY --from=build /backify-bridge /usr/local/bin/backify-bridge
 COPY sim/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+# Unprivileged (nobody); the entrypoint only writes to /tmp.
+USER 65534:65534
 ENTRYPOINT ["/entrypoint.sh"]

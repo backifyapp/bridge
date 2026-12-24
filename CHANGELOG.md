@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **Container images no longer run as root** (SEC-2026-066): the official image,
+  `sim/bridge.Dockerfile` and `sim/mock-cp/Dockerfile` run as `65534:65534`
+  (nobody). **Upgrade note:** a host directory mounted at `/etc/backify-bridge`
+  must be `chown -R 65534:65534` (or use `--user 0:0`), and docker mode needs
+  `--group-add <docker socket GID>`. Kubernetes with `fsGroup: 65534` keeps
+  working. See the README.
+- Updated `golang.org/x/net` v0.62.0 → v0.65.0 (CVE-2026-97044, DoS); `go mod
+  tidy` also bumped `x/crypto` v0.58.0 → v0.61.0 and `x/sys` v0.49.0 → v0.51.0,
+  which x/net requires.
+
 ## [0.7.0] — 2026-12-04
 
 Needs a Backify API that sends the service `host` (backify#166). Older APIs
