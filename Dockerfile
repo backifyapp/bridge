@@ -22,6 +22,7 @@
 #    volume group 65534 and adds group rw, so existing root-owned files become
 #    readable/writable by this user. The "enroll" initContainer works too (sh
 #    is present in alpine).
+#    hostPath/local-path volumes ignore fsGroup: chown them in an initContainer.
 #  - Docker socket (docker mode): /var/run/docker.sock is usually root:docker
 #    0660, which this user cannot open. Add the host's docker GID:
 #      --group-add "$(stat -c %g /var/run/docker.sock)"

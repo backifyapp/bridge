@@ -19,7 +19,8 @@ Security-only release. Same protocol as 0.7.0: no backend change needed.
   (nobody). **Upgrade note:** a host directory mounted at `/etc/backify-bridge`
   must be `chown -R 65534:65534` (or use `--user 0:0`), and docker mode needs
   `--group-add <docker socket GID>`. Kubernetes with `fsGroup: 65534` keeps
-  working. See the README.
+  working on volumes that honour it; `hostPath`/`local-path` volumes do not and
+  need an init container with the same `chown`. See the README.
 - Updated `golang.org/x/net` v0.62.0 → v0.65.0 (CVE-2026-97044, DoS); `go mod
   tidy` also bumped `x/crypto` v0.58.0 → v0.61.0 and `x/sys` v0.49.0 → v0.51.0,
   which x/net requires.
