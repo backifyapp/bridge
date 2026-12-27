@@ -146,9 +146,12 @@ The image runs as the unprivileged user `65534:65534` (nobody), not root. So:
   recommended).
 - `/var/run/docker.sock` is usually `root:docker 0660`, which this user cannot
   open. Add the socket's group: `--group-add "$(stat -c %g /var/run/docker.sock)"`.
-- Kubernetes: `securityContext.fsGroup: 65534` on the pod is enough; the
-  kubelet makes the volume group-accessible, including files created by older
-  root images.
+- Kubernetes: `securityContext.fsGroup: 65534` on the pod is enough when the
+  volume type supports it (most CSI drivers); the kubelet then makes the volume
+  group-accessible, including files created by older root images. **`hostPath`
+  volumes, including the `local-path` provisioner, ignore `fsGroup`**: add an
+  init container that runs `chown -R 65534:65534 /etc/backify-bridge` with
+  `securityContext.runAsUser: 0`.
 
 > ⚠️ Access to the Docker socket is **root-equivalent** on the host. `docker
 > inspect` may expose secrets (env vars) — they end up in the encrypted snapshot.
