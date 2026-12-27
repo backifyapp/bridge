@@ -6,7 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-27
+
+Security-only release. Same protocol as 0.7.0: no backend change needed.
+
 ### Security
+- Updated chisel v1.12.1 → v1.13.1 and `golang.org/x/crypto` → v0.62.0. Agents
+  and servers on either version keep talking to each other.
+- Release binaries are always built with the latest Go 1.27 patch release.
 - **Container images no longer run as root** (SEC-2026-066): the official image,
   `sim/bridge.Dockerfile` and `sim/mock-cp/Dockerfile` run as `65534:65534`
   (nobody). **Upgrade note:** a host directory mounted at `/etc/backify-bridge`
@@ -255,7 +262,9 @@ Backify worker that speaks protocol 2 is deployed.
 - The reverse tunnel now binds to `0.0.0.0` (it was `127.0.0.1`, which made the
   port unreachable from outside the container).
 
-[Unreleased]: https://github.com/backifyapp/bridge/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/backifyapp/bridge/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/backifyapp/bridge/releases/tag/v0.7.1
+[0.7.0]: https://github.com/backifyapp/bridge/releases/tag/v0.7.0
 [0.6.0]: https://github.com/backifyapp/bridge/releases/tag/v0.6.0
 [0.5.1]: https://github.com/backifyapp/bridge/releases/tag/v0.5.1
 [0.5.0]: https://github.com/backifyapp/bridge/releases/tag/v0.5.0
